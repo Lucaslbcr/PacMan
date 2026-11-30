@@ -1,0 +1,362 @@
+﻿using System;
+using System.Globalization;
+using System.Threading;
+
+namespace PacMan
+{
+    public class Labirinto
+    {
+        public char[,] tabuleiro = new char[20, 30];
+        public int linha = 20;
+        public int coluna = 30;
+        public int TotalPastilhas;
+
+        public void PreencherBordas()
+        {
+            for (int i = 0; i < tabuleiro.GetLength(0); i++)
+            {
+                for (int j = 0; j < tabuleiro.GetLength(1); j++)
+                {
+                    if (i == 0 || i == tabuleiro.GetLength(0) - 1)
+                    {
+                        tabuleiro[i, j] = '_';
+                    }
+
+                    if (j == 0 || j == tabuleiro.GetLength(1) - 1)
+                    {
+                        tabuleiro[i, j] = '|';
+                    }
+                }
+            }
+        }
+
+        public void PosicionarBlocosFixos()
+        {
+            string[] layout =
+            {
+                "##############################",
+                "#.............##.............#",
+                "#.##.#####....##....#####.##.#",
+                "#.............##.............#",
+                "#.##.#..##############..#.##.#",
+                "#....#........##........#....#",
+                "#.####..................####.#",
+                "#....#..................#....#",
+                "#..........###..###..........#",
+                "#.###......#......#......###.#",
+                "#.###......#......#......###.#",
+                "#..........########..........#",
+                "#....#..................#....#",
+                "#.####..................####.#",
+                "#....#........##........#....#",
+                "#.##.#..##############..#.##.#",
+                "#.............##.............#",
+                "#.##.#####....##....#####.##.#",
+                "#.............##.............#",
+                "##############################"
+            };
+
+            for (int i = 0; i < linha; i++)
+            {
+                for (int j = 0; j < coluna; j++)
+                {
+                    if (layout[i][j] == '#')
+                        tabuleiro[i, j] = '#';
+                    else
+                        tabuleiro[i, j] = ' ';
+                }
+            }
+        }
+
+        public void GerarLabirinto()
+        {
+            PosicionarBlocosFixos();
+            PreencherBordas();
+            PosicionarPastilhas();
+        }
+
+        public void PosicionarPastilhas()
+        {
+            int qntdpastilhas = 0;
+            for (int i = 0; i < tabuleiro.GetLength(0); i++)
+            {
+                for (int j = 0; j < tabuleiro.GetLength(1); j++)
+                {
+                    bool naCasaFantasmas = i >= 8 && i <= 11 && j >= 11 && j <= 18;
+                    bool inicioPacMan = (i == 13 && j == 14);
+                    if (tabuleiro[i, j] == ' ' && !naCasaFantasmas && !inicioPacMan)
+                    {
+                        tabuleiro[i, j] = '●';
+                        qntdpastilhas++;
+                    }
+                }
+            }
+            TotalPastilhas = qntdpastilhas;
+        }
+
+        public bool EhParede(int linha, int coluna)
+        {
+            if (tabuleiro[linha, coluna] == '#' || tabuleiro[linha, coluna] == '|' || tabuleiro[linha, coluna] == '_')
+            {
+                return true;
+            }
+            return false;
+        }
+
+        public bool TemPastilha(int linha, int coluna)
+        {
+            if (tabuleiro[linha, coluna] == '●')
+            {
+                return true;
+            }
+            return false;
+        }
+
+        public void RemoverPastilha(int linha, int coluna)
+        {
+            if (TemPastilha(linha, coluna))
+            {
+                tabuleiro[linha, coluna] = ' ';
+            }
+        }
+
+        public int PastilhasRestantes()
+        {
+            int PastilhasSobrando = 0;
+            for (int i = 0; i < tabuleiro.GetLength(0); i++)
+            {
+                for (int j = 0; j < tabuleiro.GetLength(1); j++)
+                {
+                    if (tabuleiro[i, j] == '●')
+                    {
+                        PastilhasSobrando++;
+                    }
+                }
+            }
+            return PastilhasSobrando;
+        }
+
+        public void DesenharTabuleiro(Personagem pacman)
+        {
+            for (int i = 0; i < tabuleiro.GetLength(0); i++)
+            {
+                for (int j = 0; j < tabuleiro.GetLength(1); j++)
+                {
+                    if (i == pacman.Linha && j == pacman.Coluna)
+                    {
+                        Console.ForegroundColor = ConsoleColor.Yellow;
+                        Console.Write('C');
+                        Console.ResetColor();
+                    }
+                    else
+                    {
+                        Console.Write(tabuleiro[i, j]);
+                    }
+                }
+                Console.WriteLine();
+            }
+        }
+    }
+
+
+    public class Personagem
+    {
+        public int Linha;
+        public int Coluna;
+
+        public Personagem(int linha, int coluna)
+        {
+            Linha = linha;
+            Coluna = coluna;
+        }
+
+        public void Mover(char wasd)
+        {
+            if (wasd == 'W' || wasd == 'w')
+            {
+                Linha--;
+            }
+            else if (wasd == 'A' || wasd == 'a')
+            {
+                Coluna--;
+            }
+            else if (wasd == 'S' || wasd == 's')
+            {
+                Linha++;
+            }
+            else if (wasd == 'D' || wasd == 'd')
+            {
+                Coluna++;
+            }
+        }
+
+        public bool MesmaPosicao(Personagem inimigo)
+        {
+            if (Linha == inimigo.Linha && Coluna == inimigo.Coluna)
+            {
+                return true;
+            }
+            return false;
+        }
+    }
+
+    public class Fantasma
+    {
+        public int Coluna;
+        public int Linha;
+        public int TipoDeMovimento;
+        public char DirAtual;
+        public char Simbolo;
+
+        public Fantasma(int linha, int coluna,int tipodemov,char diratual, char simbolo)
+        {
+            Linha=linha;
+            Coluna=coluna;
+            TipoDeMovimento=tipodemov;
+            DirAtual=diratual;
+            Simbolo=simbolo;
+        }
+
+        public void Mover(Labirinto labirinto, Personagem pacman)
+        {
+            int NovaLinha=Linha;
+            int NovaColuna=Coluna;
+            char dir;
+            if(TipoDeMovimento==1)
+            {
+                Random random= new Random();
+                int num=random.Next(4);
+                if (num == 0)
+                {
+                    NovaLinha--;
+                    dir='W';
+                }
+                else if(num==1)
+                {
+                    NovaLinha++;
+                    dir='S';
+                }
+                else if(num==2)
+                {
+                    NovaColuna--;
+                    dir='A';
+                }
+                else
+                {
+                    NovaColuna++;
+                    dir='D';
+                }
+                if(!labirinto.EhParede(NovaLinha,NovaColuna))
+                {
+                   Linha=NovaLinha;
+                   Coluna=NovaColuna;
+                    DirAtual=dir;
+                }
+            }
+        }
+    }
+
+
+    public class Jogador
+    {
+        public string Nome;
+        public int Pontuacao;
+
+        public Jogador(string nome)
+        {
+            Nome = nome;
+            Pontuacao = 0;
+        }
+
+        public void AddPontos()
+        {
+            Pontuacao += 10;
+        }
+    }
+
+    internal class Program
+    {
+        static void Main(string[] args)
+        {
+         Console.OutputEncoding = System.Text.Encoding.UTF8;   
+
+            Labirinto labirinto = new Labirinto();
+            labirinto.GerarLabirinto();
+
+            Personagem pacman = new Personagem(13, 14);
+            Jogador jogador = new Jogador("Jogador");
+
+            char direcao = ' ';
+            bool jogando = true;
+
+            Console.Clear();
+
+            while (jogando && labirinto.PastilhasRestantes() > 0)
+            {
+                while (Console.KeyAvailable)
+                {
+                    ConsoleKey tecla = Console.ReadKey(true).Key;
+
+                    if (tecla == ConsoleKey.UpArrow || tecla == ConsoleKey.W)
+                        direcao = 'W';
+                    else if (tecla == ConsoleKey.DownArrow || tecla == ConsoleKey.S)
+                        direcao = 'S';
+                    else if (tecla == ConsoleKey.LeftArrow || tecla == ConsoleKey.A)
+                        direcao = 'A';
+                    else if (tecla == ConsoleKey.RightArrow || tecla == ConsoleKey.D)
+                        direcao = 'D';
+                    else if (tecla == ConsoleKey.Escape)
+                        jogando = false;
+                }
+
+                MoverPacMan(pacman, labirinto, direcao);
+
+                if (labirinto.TemPastilha(pacman.Linha, pacman.Coluna))
+                {
+                    labirinto.RemoverPastilha(pacman.Linha, pacman.Coluna);
+                    jogador.AddPontos();
+                }
+
+                Console.SetCursorPosition(0, 0);
+                labirinto.DesenharTabuleiro(pacman);
+                ExibirPontuacao(jogador, labirinto);
+
+                Thread.Sleep(150);
+            }
+
+            Console.WriteLine();
+
+            if (labirinto.PastilhasRestantes() == 0)
+                Console.WriteLine("Voce comeu todas as pastilhas! Pontuacao final: " + jogador.Pontuacao);
+            else
+                Console.WriteLine("Jogo encerrado. Pontuacao final: " + jogador.Pontuacao);
+
+        }
+
+        static void MoverPacMan(Personagem pacman, Labirinto labirinto, char direcao)
+        {
+            int linhaAntiga = pacman.Linha;
+            int colunaAntiga = pacman.Coluna;
+
+            pacman.Mover(direcao);
+
+            if (VerificarColisaoParede(labirinto, pacman.Linha, pacman.Coluna))
+            {
+                pacman.Linha = linhaAntiga;
+                pacman.Coluna = colunaAntiga;
+            }
+        }
+
+        static bool VerificarColisaoParede(Labirinto labirinto, int linha, int coluna)
+        {
+            return labirinto.EhParede(linha, coluna);
+        }
+
+        static void ExibirPontuacao(Jogador jogador, Labirinto labirinto)
+        {
+            Console.WriteLine(("Jogador: " + jogador.Nome + "   Pontuacao: " + jogador.Pontuacao).PadRight(50));
+            Console.WriteLine(("Pastilhas restantes: " + labirinto.PastilhasRestantes()).PadRight(50));
+            Console.WriteLine("Setas ou WASD para mover | ESC para sair".PadRight(50));
+        }
+    }
+}
