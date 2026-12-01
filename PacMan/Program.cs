@@ -190,9 +190,9 @@ namespace PacMan
             }
         }
 
-        public bool MesmaPosicao(Personagem inimigo)
+        public bool MesmaPosicao(Fantasma fantasma)
         {
-            if (Linha == inimigo.Linha && Coluna == inimigo.Coluna)
+            if (Linha == fantasma.Linha && Coluna == fantasma.Coluna)
             {
                 return true;
             }
@@ -217,14 +217,12 @@ namespace PacMan
             Simbolo=simbolo;
         }
 
-        public void Mover(Labirinto labirinto, Personagem pacman)
+        public void MoverAleatorio(Labirinto labirinto)
         {
             int NovaLinha=Linha;
             int NovaColuna=Coluna;
             char dir;
-            if(TipoDeMovimento==1)
-            {
-                Random random= new Random();
+             Random random= new Random();
                 int num=random.Next(4);
                 if (num == 0)
                 {
@@ -246,12 +244,128 @@ namespace PacMan
                     NovaColuna++;
                     dir='D';
                 }
+                
                 if(!labirinto.EhParede(NovaLinha,NovaColuna))
                 {
                    Linha=NovaLinha;
                    Coluna=NovaColuna;
-                    DirAtual=dir;
+                   DirAtual=dir;
                 }
+            else
+            {
+                MoverAleatorio(labirinto);
+            }
+        }
+
+        public void MoverPerserguidor(Labirinto labirinto,Personagem pacman)
+        {
+            int NovaLinha=Linha;
+            int NovaColuna=Coluna;   
+            char dir;
+            int distLinha = Math.Abs(pacman.Linha - Linha);
+            int distColuna = Math.Abs(pacman.Coluna - Coluna);
+
+            if (distLinha > distColuna)
+            {
+                if (pacman.Linha < Linha)
+                {
+                    NovaLinha--;
+                    dir='W';
+                }
+                else
+                {
+                    NovaLinha++;
+                    dir='S';
+                }
+            }
+            else
+            {
+                if (pacman.Coluna < Coluna)
+                {
+                    NovaColuna--;
+                    dir='A';
+                }
+                else
+                {
+                    NovaColuna++;
+                    dir='D';
+                }
+            }
+            if(!labirinto.EhParede(NovaLinha,NovaColuna))
+                {
+                   Linha=NovaLinha;
+                   Coluna=NovaColuna;
+                   DirAtual=dir;
+                }
+            else
+            {
+                MoverAleatorio(labirinto);
+            }
+        }
+
+        public void MoverPatrulha(Labirinto labirinto)
+        {
+            int novaLinha = Linha;
+            int novaColuna = Coluna;
+
+            if (DirAtual == 'W')
+            {
+                novaLinha--;
+            }
+            else if (DirAtual == 'S')
+            {
+                novaLinha++;
+            }
+            else if (DirAtual == 'A')
+            {
+                novaColuna--;
+            }
+            else
+            {
+                novaColuna++;
+                DirAtual = 'D';
+            }
+
+            if (!labirinto.EhParede(novaLinha, novaColuna))
+            {
+                Linha = novaLinha;
+                Coluna = novaColuna;
+            }
+            else
+            {
+                if (DirAtual == 'W')
+                {
+                    DirAtual = 'S';
+                }
+                else if (DirAtual == 'S')
+                {
+                    DirAtual = 'W';
+                }
+                else if (DirAtual == 'A')
+                {
+                    DirAtual = 'D';
+                }
+                else
+                {
+                    DirAtual = 'A';
+                }
+    }
+}
+       public void Mover(Labirinto labirinto, Personagem pacman)
+        {
+            if(TipoDeMovimento==1)
+            {
+               MoverAleatorio(labirinto);
+            }
+
+            if (TipoDeMovimento == 2)
+            {
+                MoverPerserguidor(labirinto,pacman);
+            }
+
+            if (TipoDeMovimento == 3)
+            {
+                MoverPatrulha(labirinto);
             }
         }
     }
